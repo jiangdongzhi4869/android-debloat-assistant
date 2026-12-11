@@ -4,7 +4,8 @@ using System.Windows.Input;
 namespace DebloatAssistant;
 
 /// <summary>
-/// 安卓 11 及以上的无线调试：IP 与端口分开填写，连接和配对共用同一个 IP。
+/// 安卓 11 及以上的无线调试：IP 与端口分开；只有一个“连接”按钮，
+/// 连接失败且填了配对端口/配对码时，自动先配对再重连。
 /// </summary>
 public partial class WifiWindow : Window
 {
@@ -13,7 +14,6 @@ public partial class WifiWindow : Window
     private bool _busy;
 
     public event Action<string>? Connected;
-    public event Action? Disconnected;
 
     public string LastPairHost
     {
@@ -72,20 +72,87 @@ public partial class WifiWindow : Window
         MessageBox.Show(this, text, title, MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    /// <summary>在后台执行一条 adb 命令，期间禁用对应的按钮。</summary>
-    private async Task RunAsync(UIElement button, Func<Task<(bool Ok, string Output)>> work, Action<bool, string> done)
+    private void Window_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            Close();
+            e.Handled = true;
+        }
+    }
+
+    private void ConnectButton_Click(object sender, RoutedEventArgs e) => ConnectOrPair();
+
+    private void ConnectPortBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            ConnectOrPair();
+            e.Handled = true;
+        }
+    }
+
+    private void PairCodeBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            ConnectOrPair();
+            e.Handled = true;
+        }
+    }
+
+    private async void ConnectOrPair()
     {
         if (_busy)
         {
             return;
         }
+        if (!TryBuildHost(IpBox.Text, ConnectPortBox.Text, out var host))
+        {
+            Warn("地址不对", "请填写 IP 地址和 1~5 位连接端口，例如 192.168.1.8 和 38721。");
+            return;
+        }
+
+        var pairPort = PairPortBox.Text.Trim();
+        var code = PairCodeBox.Text.Trim();
+        var pairHost = "";
+        var canPair = pairPort.Length > 0 && code.Length > 0 && Rules.PairCode.IsMatch(code)
+                      && TryBuildHost(IpBox.Text, pairPort, out pairHost);
+
         _busy = true;
-        button.IsEnabled = false;
-        ShowStatus("处理中…", null);
+        ConnectButton.IsEnabled = false;
         try
         {
-            var (ok, output) = await work();
-            done(ok, output);
+            ShowStatus("正在连接…", null);
+            var (ok, output) = await _adb.ConnectAsync(host);
+            if (!ok && canPair)
+            {
+                ShowStatus("未连上，正在配对…", null);
+                _log("Wi-Fi 配对：" + pairHost, "cmd");
+                var (pairOk, pairOutput) = await _adb.PairAsync(pairHost, code);
+                _log(pairOutput, pairOk ? "ok" : "err");
+                if (!pairOk)
+                {
+                    ShowStatus($"配对失败：{pairOutput}\n确认手机上的配对窗口还开着，然后重试。", false);
+                    return;
+                }
+                ShowStatus("配对成功，正在连接…", null);
+                (ok, output) = await _adb.ConnectAsync(host);
+            }
+
+            _log(output, ok ? "ok" : "err");
+            if (!ok)
+            {
+                ShowStatus(
+                    canPair
+                        ? $"连接失败：{output}\n请确认无线调试还开着，端口是“连接端口”。"
+                        : $"连接失败：{output}\n这台手机没配对过的话，填上配对端口和配对码，再点“连接”。",
+                    false);
+                return;
+            }
+
+            Close();
+            Connected?.Invoke(host);
         }
         catch (Exception exc)
         {
@@ -95,109 +162,7 @@ public partial class WifiWindow : Window
         finally
         {
             _busy = false;
-            button.IsEnabled = true;
+            ConnectButton.IsEnabled = true;
         }
     }
-
-    private void ConnectButton_Click(object sender, RoutedEventArgs e) => Connect();
-
-    private void ConnectPortBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            Connect();
-            e.Handled = true;
-        }
-    }
-
-    private void Connect()
-    {
-        if (!TryBuildHost(IpBox.Text, ConnectPortBox.Text, out var host))
-        {
-            Warn("地址不对", "请填写 IP 地址和 1~5 位连接端口，例如 192.168.1.8 和 38721。");
-            return;
-        }
-        _log("Wi-Fi 连接：" + host, "cmd");
-        _ = RunAsync(
-            ConnectButton,
-            () => _adb.ConnectAsync(host),
-            (ok, output) =>
-            {
-                _log(output, ok ? "ok" : "err");
-                if (!ok)
-                {
-                    ShowStatus(
-                        $"连接失败：{output}\n请确认无线调试还开着、端口是“连接端口”。没配对过的话，先在下面配对。",
-                        false);
-                    return;
-                }
-                Close();
-                Connected?.Invoke(host);
-            });
-    }
-
-    private void DisconnectButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (!TryBuildHost(IpBox.Text, ConnectPortBox.Text, out var host))
-        {
-            Warn("地址不对", "请填写要断开的 IP 地址和连接端口。");
-            return;
-        }
-        _ = RunAsync(
-            DisconnectButton,
-            () => _adb.DisconnectAsync(host),
-            (ok, output) =>
-            {
-                _log(string.IsNullOrEmpty(output) ? $"已断开 {host}" : output, ok ? "ok" : "err");
-                ShowStatus(ok ? $"已断开：{host}" : $"断开失败：{output}", ok);
-                if (ok)
-                {
-                    Disconnected?.Invoke();
-                }
-            });
-    }
-
-    private void PairButton_Click(object sender, RoutedEventArgs e) => Pair();
-
-    private void PairCodeBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            Pair();
-            e.Handled = true;
-        }
-    }
-
-    private void Pair()
-    {
-        if (!TryBuildHost(IpBox.Text, PairPortBox.Text, out var host))
-        {
-            Warn("地址不对", "请填写 IP 地址和 1~5 位配对端口，例如 192.168.1.8 和 41235。");
-            return;
-        }
-        var code = PairCodeBox.Text.Trim();
-        if (!Rules.PairCode.IsMatch(code))
-        {
-            Warn("配对码不对", "请输入手机上显示的 6 位配对码。");
-            return;
-        }
-        _log("Wi-Fi 配对：" + host, "cmd");
-        _ = RunAsync(
-            PairButton,
-            () => _adb.PairAsync(host, code),
-            (ok, output) =>
-            {
-                _log(output, ok ? "ok" : "err");
-                if (!ok)
-                {
-                    ShowStatus($"配对失败：{output}\n请确认手机上的配对窗口还开着，然后重试。", false);
-                    return;
-                }
-                ShowStatus("配对成功。回到上面填好“连接端口”，再点“连接”。", true);
-                ConnectPortBox.Focus();
-                ConnectPortBox.SelectAll();
-            });
-    }
-
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

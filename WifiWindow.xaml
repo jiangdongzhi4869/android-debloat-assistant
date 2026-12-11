@@ -4,7 +4,8 @@
         Title="无线调试（Android 11 及以上）" Icon="app.ico" Width="560" SizeToContent="Height"
         ResizeMode="CanMinimize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         FontFamily="Microsoft YaHei UI" FontSize="13" Background="#f4f5f7"
-        UseLayoutRounding="True" SnapsToDevicePixels="True">
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        KeyDown="Window_KeyDown">
     <Window.Resources>
         <SolidColorBrush x:Key="TextBrush" Color="#1f2329" />
         <Style TargetType="Button" x:Key="FlatButton">
@@ -50,7 +51,7 @@
 
     <StackPanel Margin="20,16,20,16">
         <TextBlock TextWrapping="Wrap" Foreground="#646a73"
-                   Text="手机：设置 → 开发者选项 → 无线调试（Android 11 及以上）。IP 地址在页面上方；“连接端口”和“配对端口”是两组不同的数字。" />
+                   Text="手机：设置 → 开发者选项 → 无线调试（Android 11 及以上）。首次使用填上配对端口和配对码，点“连接”会自动配对再连接；配过对的话只填连接端口即可。" />
         <Grid Margin="0,14,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -71,21 +72,16 @@
             <TextBlock Grid.Row="1" Text="连接端口" VerticalAlignment="Center" Margin="0,12,10,0" />
             <TextBox x:Name="ConnectPortBox" Grid.Row="1" Grid.Column="1" Margin="0,12,0,0" Width="100" MaxLength="5"
                      KeyDown="ConnectPortBox_KeyDown" />
-            <Button x:Name="ConnectButton" Grid.Row="1" Grid.Column="2" Content="连接" Style="{StaticResource PrimaryButton}"
-                    Margin="10,12,0,0" Click="ConnectButton_Click" />
-            <Button x:Name="DisconnectButton" Grid.Row="1" Grid.Column="3" Content="断开连接" Margin="8,12,0,0"
-                    Click="DisconnectButton_Click" />
+            <Button x:Name="ConnectButton" Grid.Row="1" Grid.Column="2" Content="连接"
+                    Style="{StaticResource PrimaryButton}" Margin="10,12,0,0" Click="ConnectButton_Click" />
 
             <TextBlock Grid.Row="2" Text="配对端口" VerticalAlignment="Center" Margin="0,12,10,0" />
             <TextBox x:Name="PairPortBox" Grid.Row="2" Grid.Column="1" Margin="0,12,0,0" Width="100" MaxLength="5" />
             <TextBlock Grid.Row="2" Grid.Column="2" Text="配对码" VerticalAlignment="Center" Margin="16,12,8,0" />
             <TextBox x:Name="PairCodeBox" Grid.Row="2" Grid.Column="3" Margin="0,12,0,0" Width="90" MaxLength="6"
                      KeyDown="PairCodeBox_KeyDown" />
-            <Button x:Name="PairButton" Grid.Row="2" Grid.Column="4" Content="配对" HorizontalAlignment="Left"
-                    Margin="10,12,0,0" Click="PairButton_Click" />
         </Grid>
 
         <TextBlock x:Name="StatusText" TextWrapping="Wrap" Margin="0,14,0,0" Foreground="{StaticResource TextBrush}" />
-        <Button Content="关闭" HorizontalAlignment="Right" Margin="0,14,0,0" Click="CloseButton_Click" />
     </StackPanel>
 </Window>

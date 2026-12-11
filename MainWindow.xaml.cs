@@ -597,7 +597,6 @@ public partial class MainWindow : Window
             StatusText.Text = "已通过 Wi-Fi 连接：" + host;
             _ = RefreshDevicesAsync(prefer: host);
         };
-        window.Disconnected += () => _ = RefreshDevicesAsync();
         window.Closed += (_, _) => WifiLastPair = window.LastPairHost;
         window.Show();
     }
