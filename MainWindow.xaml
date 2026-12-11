@@ -145,7 +145,8 @@
             <DataGrid x:Name="AppGrid" BorderThickness="0" AutoGenerateColumns="False" CanUserAddRows="False"
                       CanUserSortColumns="False" CanUserResizeColumns="True" SelectionMode="Single" SelectionUnit="FullRow"
                       HeadersVisibility="Column" GridLinesVisibility="None" Background="White" RowHeaderWidth="0"
-                      PreviewMouseLeftButtonUp="AppGrid_PreviewMouseLeftButtonUp">
+                      PreviewMouseLeftButtonUp="AppGrid_PreviewMouseLeftButtonUp"
+                      PreviewKeyDown="AppGrid_PreviewKeyDown">
                 <DataGrid.GroupStyle>
                     <GroupStyle>
                         <GroupStyle.HeaderTemplate>

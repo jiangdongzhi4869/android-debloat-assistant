@@ -13,3 +13,6 @@ platform-tools/
 # 日志与测试截图
 *.log
 tests/*.png
+
+# 运行期数据
+custom-apps.json

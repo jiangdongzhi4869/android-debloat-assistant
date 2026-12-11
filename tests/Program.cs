@@ -90,6 +90,17 @@ Check("反选后是 28 项", selection.Count == 28, selection.Count);
 selection.Invert();
 Check("再反选为 0", selection.Count == 0);
 Check("切换勾选的返回值表示切换后的状态", selection.Toggle("com.miui.analytics") && selection.Contains("com.miui.analytics") && !selection.Toggle("com.miui.analytics"));
+var custom = new DebloatApp("自定义测试", "com.example.custom", AppKind.Custom, "手动添加", Apps.StepsSimple);
+selection.Add(custom);
+Check("自定义项可勾选", selection.Set("com.example.custom", true) && selection.Contains("com.example.custom"));
+Check("从列表移除自定义项", selection.Remove("com.example.custom") && !selection.Contains("com.example.custom") && selection.Find("com.example.custom") is null);
+
+var storePath = Path.Combine(Path.GetTempPath(), "debloat_custom_" + Guid.NewGuid().ToString("N") + ".json");
+CustomStore.Save(storePath, new[] { new CustomEntry("汽水音乐", "com.luna.music", "手动添加") });
+var saved = CustomStore.Load(storePath);
+Check("自定义应用可保存并读回", saved.Count == 1 && saved[0].Name == "汽水音乐" && saved[0].Package == "com.luna.music");
+Check("读取不存在的文件返回空列表", CustomStore.Load(storePath + ".missing").Count == 0);
+File.Delete(storePath);
 
 // 4. adb
 var adb = new AdbClient(null, new[] { python, fakeAdb });

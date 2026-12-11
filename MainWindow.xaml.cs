@@ -42,6 +42,16 @@ public partial class MainWindow : Window
         {
             AddRow(app);
         }
+        var customCount = 0;
+        foreach (var entry in CustomStore.Load(CustomStore.DefaultPath))
+        {
+            if (_selection.Find(entry.Package) is not null)
+            {
+                continue;
+            }
+            AddRow(new DebloatApp(entry.Name, entry.Package, AppKind.Custom, entry.Note, Apps.StepsSimple));
+            customCount++;
+        }
         var view = new ListCollectionView(_rows);
         view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AppRow.GroupName)));
         AppGrid.ItemsSource = view;
@@ -54,6 +64,10 @@ public partial class MainWindow : Window
         LogBox.Document.Blocks.Clear();
         Log("精简助手 1.0（.NET 10）已启动");
         Log("adb：" + (_adb.AdbPath ?? "未找到"));
+        if (customCount > 0)
+        {
+            Log($"已载入 {customCount} 个自定义应用（custom-apps.json）", "ok");
+        }
         Loaded += async (_, _) =>
         {
             await RefreshDevicesAsync();
@@ -430,6 +444,49 @@ public partial class MainWindow : Window
         return null;
     }
 
+    /// <summary>把当前所有自定义项写回 custom-apps.json。</summary>
+    private void SaveCustomApps()
+    {
+        try
+        {
+            CustomStore.Save(CustomStore.DefaultPath, _rows
+                .Where(r => r.Kind == AppKind.Custom)
+                .Select(r => new CustomEntry(r.Name, r.Package, r.Note)));
+            Log("自定义应用已保存到 custom-apps.json", "ok");
+        }
+        catch (Exception exc)
+        {
+            Log("自定义应用保存失败：" + exc.Message, "err");
+        }
+    }
+
+    /// <summary>选中自定义项后按 Delete 从列表移除（内置项不可删）。</summary>
+    private void AppGrid_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Delete || _busy)
+        {
+            return;
+        }
+        if (AppGrid.SelectedItem is not AppRow row)
+        {
+            return;
+        }
+        if (row.Kind != AppKind.Custom)
+        {
+            System.Media.SystemSounds.Beep.Play();
+            Log("只有“自定义应用”组里的项目才能从列表移除。", "warn");
+            e.Handled = true;
+            return;
+        }
+        _selection.Remove(row.Package);
+        _rows.Remove(row);
+        _states.Remove(row.Package);
+        SyncRows();
+        Log($"已从列表移除：{row.Name}（{row.Package}）", "warn");
+        SaveCustomApps();
+        e.Handled = true;
+    }
+
     // ------------------------------------------------ 自定义应用
 
     private async void AddAppButton_Click(object sender, RoutedEventArgs e)
@@ -452,6 +509,7 @@ public partial class MainWindow : Window
             AppGrid.ScrollIntoView(row);
             AppGrid.SelectedItem = row;
         }
+        SaveCustomApps();
         if (string.IsNullOrEmpty(_adb.Serial))
         {
             ApplyStates(_states);

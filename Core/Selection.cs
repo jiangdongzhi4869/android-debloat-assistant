@@ -80,6 +80,12 @@ public sealed class Selection
         }
     }
 
+    public bool Remove(string package)
+    {
+        _checked.Remove(package);
+        return _apps.Remove(package);
+    }
+
     public void SelectNone() => _checked.Clear();
 
     public void Invert()
