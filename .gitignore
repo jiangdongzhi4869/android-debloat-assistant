@@ -1,0 +1,15 @@
+# .NET 编译产物
+bin/
+obj/
+publish/
+
+# 运行依赖（adb，不入库）
+platform-tools/
+
+# IDE
+.vs/
+*.user
+
+# 日志与测试截图
+*.log
+tests/*.png
