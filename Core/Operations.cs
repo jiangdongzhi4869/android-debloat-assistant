@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace DebloatAssistant.Core;
 
 public sealed record OperationResult(int Ok, int Done, int Total, bool Cancelled);
@@ -28,8 +30,13 @@ public static class Operations
     }
 
     public static Task<OperationResult> UninstallAsync(
-        AdbClient adb, IReadOnlyList<DebloatApp> apps, bool strong, CancellationToken ct, Action<string, string?> log) =>
-        RunAsync(
+        AdbClient adb, IReadOnlyList<DebloatApp> apps, bool strong, string? backupRoot,
+        CancellationToken ct, Action<string, string?> log)
+    {
+        var runDir = backupRoot is null
+            ? null
+            : Path.Combine(backupRoot, DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+        return RunAsync(
             apps,
             app => strong ? Apps.StepsFull : app.Steps,
             "卸载",
@@ -47,7 +54,73 @@ public static class Operations
                 return (anySuccess, lastOutput);
             },
             ct,
-            log);
+            log,
+            runDir is null ? null : app => BackupAppAsync(adb, app, runDir, ct, log));
+    }
+
+    /// <summary>
+    /// 卸载前把 APK（含 split）拉到 runDir\包名 下。失败只记日志，不影响卸载。
+    /// </summary>
+    private static async Task BackupAppAsync(
+        AdbClient adb, DebloatApp app, string runDir, CancellationToken ct, Action<string, string?> log)
+    {
+        try
+        {
+            var result = await adb.RunAsync(new[] { "shell", "pm", "path", app.Package }, 30_000, ct);
+            var paths = result.Output
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => line.Trim())
+                .Where(line => line.StartsWith("package:", StringComparison.Ordinal))
+                .Select(line => line["package:".Length..].Trim())
+                .Where(path => path.Length > 0)
+                .ToList();
+            if (paths.Count == 0)
+            {
+                log("    备份 > 读不到 APK 路径，跳过备份", "warn");
+                return;
+            }
+
+            var packageDir = Path.Combine(runDir, app.Package);
+            Directory.CreateDirectory(packageDir);
+            var pulled = 0;
+            foreach (var remote in paths)
+            {
+                var name = Path.GetFileName(remote);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name = "app.apk";
+                }
+                var local = Path.Combine(packageDir, name);
+                var (code, output) = await adb.RunAsync(new[] { "pull", remote, local }, 600_000, ct);
+                if (code == 0 && File.Exists(local))
+                {
+                    pulled++;
+                    log($"    备份 > {name}（{new FileInfo(local).Length / 1024} KB）", null);
+                }
+                else
+                {
+                    log($"    备份失败 > {remote}\n    {output}", "warn");
+                }
+            }
+
+            if (pulled == 0)
+            {
+                return;
+            }
+            File.WriteAllText(
+                Path.Combine(packageDir, "info.txt"),
+                $"名称：{app.Name}\r\n包名：{app.Package}\r\n时间：{DateTime.Now:yyyy-MM-dd HH:mm:ss}\r\n");
+            log($"    已备份到 {packageDir}", "ok");
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exc)
+        {
+            log("    备份出错：" + exc.Message, "warn");
+        }
+    }
 
     public static Task<OperationResult> RestoreAsync(
         AdbClient adb, IReadOnlyList<DebloatApp> apps, CancellationToken ct, Action<string, string?> log) =>
@@ -88,7 +161,8 @@ public static class Operations
         string actionName,
         Func<DebloatApp, string, Task<(bool Success, string LastOutput)>> runSteps,
         CancellationToken ct,
-        Action<string, string?> log)
+        Action<string, string?> log,
+        Func<DebloatApp, Task>? beforeApp = null)
     {
         int ok = 0, done = 0;
         var cancelled = false;
@@ -99,6 +173,10 @@ public static class Operations
                 ct.ThrowIfCancellationRequested();
                 var app = apps[index];
                 log($"［{index + 1}/{apps.Count}］{app.Name}（{app.Package}）", "cmd");
+                if (beforeApp is not null)
+                {
+                    await beforeApp(app);
+                }
                 var anySuccess = false;
                 var lastOutput = "";
                 foreach (var step in stepsOf(app))

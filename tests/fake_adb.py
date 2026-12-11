@@ -88,6 +88,14 @@ def main():
                 print("disconnected nothing")
         save(state)
         return
+    if cmd == "pull":
+        remote, local = argv[1], argv[2]
+        os.makedirs(os.path.dirname(local) or ".", exist_ok=True)
+        with open(local, "wb") as fh:
+            fh.write(b"fake apk")
+        print("1 file pulled. 0 files skipped.")
+        save(state)
+        return
     if cmd != "shell":
         print("unknown command: %s" % cmd)
         save(state)
@@ -101,6 +109,10 @@ def main():
         print(PROPS.get(args[1], ""))
         return
     pkg = args[-1]
+    if args[:2] == ["pm", "path"]:
+        if pkg in state["known"]:
+            print("package:/data/app/fake/%s/base.apk" % pkg)
+        return
     if args[:2] == ["pm", "list"]:
         want_known = "-u" in args
         want_disabled = "-d" in args

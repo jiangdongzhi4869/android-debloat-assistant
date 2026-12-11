@@ -121,7 +121,7 @@ void Log(string message, string? tag) => logs.Add(message);
 
 var browser = Apps.List.Single(a => a.Package == "com.android.browser");
 var email = Apps.List.Single(a => a.Package == "com.android.email");
-var result = await Operations.UninstallAsync(adb, new[] { browser, email }, false, ct, Log);
+var result = await Operations.UninstallAsync(adb, new[] { browser, email }, false, null, ct, Log);
 Check("卸载后已从设备移除", !Installed().Contains("com.android.browser"), Installed());
 Check("命令发给了 Wi-Fi 设备", State().RootElement.GetProperty("last_serial").GetString() == wifi);
 Check("卸载结果统计", result.Ok == 1 && result.Done == 2 && !result.Cancelled, result);
@@ -129,10 +129,21 @@ Check("日志里有统计行", logs.Any(l => l.StartsWith("卸载结束：1/2 �
 Check("未安装的应用报失败", logs.Any(l => l.Contains("[失败] 邮件：Failure [not installed for 0]")));
 Check("日志里有执行的命令", logs.Any(l => l.Contains("adb shell pm uninstall --user 0 com.android.browser")));
 
+// 5.1 卸载前自动备份 APK
+var backupRoot = Path.Combine(Path.GetTempPath(), "debloat_backup_" + Guid.NewGuid().ToString("N"));
+logs.Clear();
+result = await Operations.UninstallAsync(adb, new[] { browser }, false, backupRoot, ct, Log);
+var backedUp = Directory.Exists(backupRoot)
+    ? Directory.GetFiles(backupRoot, "base.apk", SearchOption.AllDirectories)
+    : Array.Empty<string>();
+Check("卸载前备份 APK", backedUp.Length == 1 && new FileInfo(backedUp[0]).Length > 0, backupRoot);
+Check("备份日志", logs.Any(l => l.Contains("已备份到")), logs.Last());
+Directory.Delete(backupRoot, true);
+
 // 6. 卸载（强力模式）
 logs.Clear();
 var joyose = Apps.List.Single(a => a.Package == "com.xiaomi.joyose");
-result = await Operations.UninstallAsync(adb, new[] { joyose }, true, ct, Log);
+result = await Operations.UninstallAsync(adb, new[] { joyose }, true, null, ct, Log);
 var strongLog = string.Join("\n", logs);
 Check(
     "强力模式输出 6 步",
@@ -151,7 +162,7 @@ using (var cancelled = new CancellationTokenSource())
 {
     cancelled.Cancel();
     logs.Clear();
-    result = await Operations.UninstallAsync(adb, new[] { browser }, false, cancelled.Token, Log);
+    result = await Operations.UninstallAsync(adb, new[] { browser }, false, null, cancelled.Token, Log);
     Check("取消后不做改动", result.Cancelled && Installed().Contains("com.android.browser"), result);
     Check("取消后仍输出统计", logs.Any(l => l.StartsWith("卸载已取消")), logs.Last());
 }
