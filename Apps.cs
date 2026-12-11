@@ -5,6 +5,7 @@ public enum AppKind
     Normal,
     Danger,
     Custom,
+    Carrier,
 }
 
 public sealed record DebloatApp(
@@ -47,11 +48,13 @@ public static class Apps
     public static readonly string GroupNormal = "一般应用";
     public static readonly string GroupDanger = "危险应用（原脚本标注：“" + DangerNote + "”）";
     public static readonly string GroupCustom = "自定义应用";
+    public static readonly string GroupCarrier = "运营商组件（遥测 / 自注册）";
 
     public static string GroupOf(AppKind kind) => kind switch
     {
         AppKind.Danger => GroupDanger,
         AppKind.Custom => GroupCustom,
+        AppKind.Carrier => GroupCarrier,
         _ => GroupNormal,
     };
 
@@ -87,6 +90,22 @@ public static class Apps
         new("黄页", "com.miui.yellowpage", AppKind.Normal, "", StepsSimple),
         new("应用商店", "com.xiaomi.market", AppKind.Danger, DangerNote, StepsSimple),
         new("系统更新", "com.android.updater", AppKind.Danger, DangerNote, StepsSimple),
+
+        // 运营商遥测 / 自注册组件，参考 Eynnzerr/TelemetryCleaner 的内置清单
+        new("SystemHelper", "com.mobiletools.systemhelper", AppKind.Carrier, "跨厂商 · 中国联通 · 运营商系统助手（SystemHelper）", StepsSimple),
+        new("OPPO 自注册", "com.oppo.ctautoregist", AppKind.Carrier, "OPPO / 一加 / realme · 中国电信 · 终端自注册（CTAutoRegist）", StepsSimple),
+        new("OPPO RegService", "com.coloros.regservice", AppKind.Carrier, "OPPO / 一加 / realme · 中国移动 · 注册服务（RegService）", StepsSimple),
+        new("小米 自注册", "com.xiaomi.registration", AppKind.Carrier, "小米 / Redmi / POCO · 中国电信 · 终端自注册（registration）", StepsSimple),
+        new("小米 RegService", "com.miui.dmregservice", AppKind.Carrier, "小米 / Redmi / POCO · 中国移动 · 注册服务（dmregservice）", StepsSimple),
+        new("vivo DeviceReg", "com.vivo.devicereg", AppKind.Carrier, "vivo · 中国移动 / 中国电信 · 设备注册（纯 shell 可能被 ROM 拦截，需 Dhizuku 或 Root）", StepsSimple),
+        new("华为 UEInfoCheck", "com.huawei.android.UEInfoCheck", AppKind.Carrier, "华为及旧荣耀 · 中国电信（数据）· UEInfoCheck", StepsSimple),
+        new("华为 AutoRegSms", "com.huawei.android.AutoRegSms", AppKind.Carrier, "华为及旧荣耀 · 中国电信（短信）· AutoRegSms", StepsSimple),
+        new("华为 RegService", "com.huawei.regservice", AppKind.Carrier, "华为 · 中国移动 · 注册服务（regservice）", StepsSimple),
+        new("荣耀 UEInfoCheck", "com.hihonor.android.UEInfoCheck", AppKind.Carrier, "荣耀 · 中国电信（数据）· UEInfoCheck", StepsSimple),
+        new("荣耀 AutoRegSms", "com.hihonor.android.AutoRegSms", AppKind.Carrier, "荣耀 · 中国电信（短信）· AutoRegSms", StepsSimple),
+        new("荣耀 RegService", "com.hihonor.regservice", AppKind.Carrier, "荣耀 · 中国移动 · 注册服务（regservice）", StepsSimple),
+        new("魅族 RegService", "com.meizu.regservice", AppKind.Carrier, "魅族 / Flyme · 中国移动 · 注册服务（regservice）", StepsSimple),
+        new("红魔 终端注册", "cn.nubia.register", AppKind.Carrier, "初代红魔 · 中国电信 · 终端注册（社区未验证）", StepsSimple),
     };
 
     /// <summary>把一个步骤翻译成 adb shell 命令（不含前面的 "adb shell"）。</summary>

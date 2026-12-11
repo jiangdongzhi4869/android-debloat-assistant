@@ -36,7 +36,7 @@ public partial class MainWindow : Window
         _adb = CreateAdb();
 
         AllowDangerBox.Content = "允许选择危险项（原脚本标注：“" + Apps.DangerNote + "”）";
-        SubtitleText.Text = $"由 {Apps.ScriptCount} 个旧版卸载脚本整合而来（{Apps.List.Count} 个应用）· 只对当前用户（user 0）移除，可随时恢复";
+        SubtitleText.Text = $"由 {Apps.ScriptCount} 个旧版卸载脚本与运营商组件清单整合而来（{Apps.List.Count} 个应用）· 只对当前用户（user 0）移除，可随时恢复";
 
         foreach (var app in Apps.List)
         {
