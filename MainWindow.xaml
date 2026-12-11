@@ -136,6 +136,7 @@
             <Button Content="反选" Margin="8,0,0,0" Click="InvertButton_Click" />
             <TextBlock x:Name="SelectedCountText" VerticalAlignment="Center" Margin="18,0,28,0" Foreground="{StaticResource MutedBrush}" />
             <CheckBox x:Name="StrongBox" Content="强力模式：卸载后再尝试移除更新、停用、隐藏、冻结" VerticalAlignment="Center" Margin="0,0,28,0" />
+            <CheckBox x:Name="BackupBox" Content="卸载前备份 APK（体积大、耗时）" VerticalAlignment="Center" Margin="0,0,28,0" />
         </StackPanel>
 
         <!-- 应用列表 -->

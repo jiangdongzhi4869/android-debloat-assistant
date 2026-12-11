@@ -551,8 +551,10 @@ public partial class MainWindow : Window
         Log($"开始卸载 {apps.Count} 个应用…", "cmd");
         await RunTaskAsync(async ct =>
         {
-            await Operations.UninstallAsync(
-                _adb, apps, strong, Path.Combine(AppContext.BaseDirectory, "Backup"), ct, Log);
+            var backupRoot = BackupBox.IsChecked == true
+                ? Path.Combine(AppContext.BaseDirectory, "Backup")
+                : null;
+            await Operations.UninstallAsync(_adb, apps, strong, backupRoot, ct, Log);
             await LoadStatesAsync(ct);
         });
     }
