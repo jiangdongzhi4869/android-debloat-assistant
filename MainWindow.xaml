@@ -178,7 +178,6 @@
             <Button x:Name="RestoreButton" Content="恢复选中" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Click="RestoreButton_Click" />
             <Button x:Name="RestartButton" Content="重启 ADB" Margin="0,0,10,0" Click="RestartButton_Click" />
             <Button x:Name="ExportButton" Content="导出日志" Margin="0,0,10,0" Click="ExportButton_Click" />
-            <Button x:Name="CancelButton" Content="取消" IsEnabled="False" Click="CancelButton_Click" />
         </DockPanel>
 
         <!-- 运行日志 -->

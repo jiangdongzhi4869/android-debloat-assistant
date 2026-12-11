@@ -199,17 +199,7 @@ public partial class MainWindow : Window
         RestoreButton.IsEnabled = !busy;
         RestartButton.IsEnabled = !busy;
         ExportButton.IsEnabled = !busy;
-        CancelButton.IsEnabled = busy;
         DeviceBox.IsEnabled = !busy;
-    }
-
-    private void CancelButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_busy)
-        {
-            _cts?.Cancel();
-            Log("正在取消，等当前命令结束…", "warn");
-        }
     }
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
