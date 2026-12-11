@@ -75,6 +75,16 @@ public partial class MainWindow : Window
             {
                 AddAppButton_Click(this, new RoutedEventArgs());
             }
+            // 仅测试用：环境变量 DEBLOAT_OPEN_CONFIRM=1 时启动后直接打开卸载确认框，方便截图
+            if (Environment.GetEnvironmentVariable("DEBLOAT_OPEN_CONFIRM") == "1")
+            {
+                MessageWindow.Confirm(
+                    this,
+                    "确认卸载",
+                    "即将从设备卸载以下 1 个应用：\n\n  · 快应用（com.miui.hybrid）\n\n只对当前用户（user 0）移除，之后可以用“恢复选中”装回来。",
+                    "卸载",
+                    MessageKind.Danger);
+            }
         };
         Closing += MainWindow_Closing;
     }
@@ -140,7 +150,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exc)
         {
-            MessageBox.Show(this, "导出失败：" + exc.Message, "导出日志", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageWindow.Error(this, "导出日志", "导出失败：" + exc.Message);
             return;
         }
         Log("日志已导出：" + dialog.FileName, "ok");
@@ -208,13 +218,13 @@ public partial class MainWindow : Window
         {
             return;
         }
-        var answer = MessageBox.Show(
+        var exit = MessageWindow.Confirm(
             this,
-            "有任务正在进行，现在退出可能打断操作。确定退出吗？",
             "任务进行中",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-        if (answer != MessageBoxResult.Yes)
+            "有任务正在进行，现在退出可能打断操作。确定退出吗？",
+            "退出",
+            MessageKind.Warn);
+        if (!exit)
         {
             e.Cancel = true;
             return;
@@ -503,17 +513,15 @@ public partial class MainWindow : Window
         apps = _selection.SelectedApps();
         if (apps.Count == 0)
         {
-            MessageBox.Show(this, $"请先在列表中勾选要{action}的应用。", "没有选择", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageWindow.Info(this, "没有选择", $"请先在列表中勾选要{action}的应用。");
             return false;
         }
         if (string.IsNullOrEmpty(_adb.Serial) || !_devices.Any(d => d.Serial == _adb.Serial && d.State == "device"))
         {
-            MessageBox.Show(
+            MessageWindow.Info(
                 this,
-                "请先用 USB 连接手机、开启 USB 调试并授权，或者点“Wi-Fi 连接”，然后点“刷新设备”。",
                 "没有可用设备",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                "请先用 USB 连接手机、开启 USB 调试并授权，或者点“Wi-Fi 连接”，然后点“刷新设备”。");
             return false;
         }
         return true;
@@ -535,8 +543,7 @@ public partial class MainWindow : Window
         {
             body += "\n强力模式已开启：每个应用会依次尝试卸载、移除更新、停用、隐藏、冻结。\n";
         }
-        body += "\n确定继续吗？";
-        if (MessageBox.Show(this, body, "确认卸载", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (!MessageWindow.Confirm(this, "确认卸载", body.TrimEnd(), "卸载", MessageKind.Danger))
         {
             return;
         }
@@ -556,8 +563,8 @@ public partial class MainWindow : Window
         {
             return;
         }
-        var body = $"即将在设备上恢复以下 {apps.Count} 个应用：\n\n{Describe(apps)}\n\n确定继续吗？";
-        if (MessageBox.Show(this, body, "确认恢复", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        var body = $"即将在设备上恢复以下 {apps.Count} 个应用：\n\n{Describe(apps)}";
+        if (!MessageWindow.Confirm(this, "确认恢复", body, "恢复", MessageKind.Question))
         {
             return;
         }
@@ -575,7 +582,7 @@ public partial class MainWindow : Window
     {
         if (_busy)
         {
-            MessageBox.Show(this, "有任务正在进行，等它结束再连接 Wi-Fi。", "请稍候", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageWindow.Info(this, "请稍候", "有任务正在进行，等它结束再连接 Wi-Fi。");
             return;
         }
         var window = new WifiWindow(_adb, WifiLastConnect, WifiLastPair, Log)

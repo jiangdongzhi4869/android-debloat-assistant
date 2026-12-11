@@ -69,7 +69,7 @@ public partial class WifiWindow : Window
     {
         System.Media.SystemSounds.Beep.Play();
         ShowStatus(text, false);
-        MessageBox.Show(this, text, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        MessageWindow.Warn(this, title, text);
     }
 
     private void Window_KeyDown(object sender, KeyEventArgs e)

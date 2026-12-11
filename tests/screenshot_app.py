@@ -107,6 +107,8 @@ try:
         time.sleep(0.2)
     if not main:
         raise SystemExit("没有找到主窗口")
+    user32.ShowWindow(main, 5)          # SW_SHOW
+    user32.SetForegroundWindow(main)    # 提到最前，避免截到别的窗口
     time.sleep(4)  # 等设备状态读完
 
     for x, y in clicks:
