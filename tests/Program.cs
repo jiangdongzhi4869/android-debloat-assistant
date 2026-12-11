@@ -178,6 +178,11 @@ Check(
     "地址格式",
     Rules.HostAndPort.IsMatch("192.168.1.8:37121") && !Rules.HostAndPort.IsMatch("192.168.1.8") && !Rules.HostAndPort.IsMatch("a:b"));
 Check("配对码格式", Rules.PairCode.IsMatch("012345") && !Rules.PairCode.IsMatch("12345") && !Rules.PairCode.IsMatch("abcdef"));
+Check("成功判定 Success", AdbClient.IsSuccess("Success"));
+Check("成功判定 install-existing", AdbClient.IsSuccess("Package com.x installed for user: 0"));
+Check("成功判定 enable", AdbClient.IsSuccess("Package com.x new state: enabled"));
+Check("失败判定 Failure", !AdbClient.IsSuccess("Failure [not installed for 0]"));
+Check("失败判定 异常", !AdbClient.IsSuccess("java.lang.SecurityException: Cannot disable system packages."));
 
 // 11. adb 不可用时给出明确错误
 try

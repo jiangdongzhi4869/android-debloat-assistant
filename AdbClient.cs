@@ -188,8 +188,26 @@ public sealed class AdbClient
     }
 
     /// <summary>adb 输出里出现 Success 才算成功。</summary>
-    public static bool IsSuccess(string output) =>
-        output.Contains("success", StringComparison.OrdinalIgnoreCase);
+    public static bool IsSuccess(string output)
+    {
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            return false;
+        }
+        if (output.Contains("Failure", StringComparison.OrdinalIgnoreCase) ||
+            output.Contains("Error", StringComparison.OrdinalIgnoreCase) ||
+            output.Contains("Exception", StringComparison.OrdinalIgnoreCase) ||
+            output.Contains("denied", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        // 不同命令的成功提示不一样：uninstall=Success、install-existing=installed for user、enable/disable=new state、hide/suspend=new ... state
+        return output.Contains("success", StringComparison.OrdinalIgnoreCase)
+               || output.Contains("installed for user", StringComparison.OrdinalIgnoreCase)
+               || output.Contains("new state:", StringComparison.OrdinalIgnoreCase)
+               || output.Contains("new hidden state:", StringComparison.OrdinalIgnoreCase)
+               || output.Contains("new suspended state:", StringComparison.OrdinalIgnoreCase);
+    }
 
     public async Task<List<(string Serial, string State)>> ListDevicesAsync(CancellationToken ct = default)
     {
