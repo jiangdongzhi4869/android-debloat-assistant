@@ -81,6 +81,8 @@ public partial class WifiWindow : Window
         }
     }
 
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+
     private void ConnectButton_Click(object sender, RoutedEventArgs e) => ConnectOrPair();
 
     private void ConnectPortBox_KeyDown(object sender, KeyEventArgs e)
