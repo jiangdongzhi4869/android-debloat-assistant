@@ -18,7 +18,7 @@ from ctypes import wintypes
 from PIL import ImageGrab
 
 MAIN_TITLE = "安卓系统应用精简助手"
-WIFI_TITLE = "通过 Wi-Fi 连接（Android 11 及以上）"
+WIFI_TITLE = "无线调试（Android 11 及以上）"
 user32 = ctypes.windll.user32
 user32.SetProcessDpiAwareness = ctypes.windll.shcore.SetProcessDpiAwareness
 user32.SetProcessDpiAwareness(2)

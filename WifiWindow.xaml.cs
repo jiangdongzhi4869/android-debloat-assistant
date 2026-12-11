@@ -4,8 +4,7 @@ using System.Windows.Input;
 namespace DebloatAssistant;
 
 /// <summary>
-/// 安卓 11 及以上的无线调试。窗口里“连接”在上（每次都用），“配对”在下（同一台手机只需一次）；
-/// 对一台没配对过的手机，仍然要先配对，手机才会接受连接。
+/// 安卓 11 及以上的无线调试：IP 与端口分开填写，连接和配对共用同一个 IP。
 /// </summary>
 public partial class WifiWindow : Window
 {
@@ -16,16 +15,43 @@ public partial class WifiWindow : Window
     public event Action<string>? Connected;
     public event Action? Disconnected;
 
-    public string LastPairHost => PairHostBox.Text.Trim();
+    public string LastPairHost
+    {
+        get
+        {
+            var ip = IpBox.Text.Trim();
+            var port = PairPortBox.Text.Trim();
+            return ip.Length > 0 && port.Length > 0 ? $"{ip}:{port}" : "";
+        }
+    }
 
     public WifiWindow(AdbClient adb, string lastConnectHost, string lastPairHost, Action<string, string?> log)
     {
         InitializeComponent();
         _adb = adb;
         _log = log;
-        ConnectHostBox.Text = lastConnectHost;
-        PairHostBox.Text = lastPairHost;
-        ConnectHostBox.Focus();
+        var (ip, connectPort) = SplitHost(lastConnectHost);
+        var (pairIp, pairPort) = SplitHost(lastPairHost);
+        IpBox.Text = ip.Length > 0 ? ip : pairIp;
+        ConnectPortBox.Text = connectPort;
+        PairPortBox.Text = pairPort;
+        IpBox.Focus();
+    }
+
+    private static (string Ip, string Port) SplitHost(string? host)
+    {
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            return ("", "");
+        }
+        var index = host.LastIndexOf(':');
+        return index <= 0 ? (host, "") : (host[..index], host[(index + 1)..]);
+    }
+
+    private static bool TryBuildHost(string ip, string port, out string host)
+    {
+        host = ip.Trim() + ":" + port.Trim();
+        return Rules.HostAndPort.IsMatch(host);
     }
 
     private void ShowStatus(string text, bool? ok)
@@ -75,7 +101,7 @@ public partial class WifiWindow : Window
 
     private void ConnectButton_Click(object sender, RoutedEventArgs e) => Connect();
 
-    private void ConnectHostBox_KeyDown(object sender, KeyEventArgs e)
+    private void ConnectPortBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
         {
@@ -86,10 +112,9 @@ public partial class WifiWindow : Window
 
     private void Connect()
     {
-        var host = ConnectHostBox.Text.Trim();
-        if (!Rules.HostAndPort.IsMatch(host))
+        if (!TryBuildHost(IpBox.Text, ConnectPortBox.Text, out var host))
         {
-            Warn("地址不对", "请输入手机“无线调试”主界面上显示的 IP 地址和端口，例如 192.168.1.8:38721。");
+            Warn("地址不对", "请填写 IP 地址和 1~5 位连接端口，例如 192.168.1.8 和 38721。");
             return;
         }
         _log("Wi-Fi 连接：" + host, "cmd");
@@ -102,8 +127,7 @@ public partial class WifiWindow : Window
                 if (!ok)
                 {
                     ShowStatus(
-                        $"连接失败：{output}\n请确认手机上的无线调试还开着，地址和端口是主界面上显示的那一组。" +
-                        "如果这台电脑还没有和它配对过，请先在下面配对，再回来连接。",
+                        $"连接失败：{output}\n请确认无线调试还开着、端口是“连接端口”。没配对过的话，先在下面配对。",
                         false);
                     return;
                 }
@@ -114,10 +138,9 @@ public partial class WifiWindow : Window
 
     private void DisconnectButton_Click(object sender, RoutedEventArgs e)
     {
-        var host = ConnectHostBox.Text.Trim();
-        if (!Rules.HostAndPort.IsMatch(host))
+        if (!TryBuildHost(IpBox.Text, ConnectPortBox.Text, out var host))
         {
-            Warn("地址不对", "请输入要断开的 IP 地址和端口。");
+            Warn("地址不对", "请填写要断开的 IP 地址和连接端口。");
             return;
         }
         _ = RunAsync(
@@ -147,13 +170,12 @@ public partial class WifiWindow : Window
 
     private void Pair()
     {
-        var host = PairHostBox.Text.Trim();
-        var code = PairCodeBox.Text.Trim();
-        if (!Rules.HostAndPort.IsMatch(host))
+        if (!TryBuildHost(IpBox.Text, PairPortBox.Text, out var host))
         {
-            Warn("地址不对", "请输入手机上显示的 IP 地址和配对端口，例如 192.168.1.8:41235。");
+            Warn("地址不对", "请填写 IP 地址和 1~5 位配对端口，例如 192.168.1.8 和 41235。");
             return;
         }
+        var code = PairCodeBox.Text.Trim();
         if (!Rules.PairCode.IsMatch(code))
         {
             Warn("配对码不对", "请输入手机上显示的 6 位配对码。");
@@ -171,13 +193,9 @@ public partial class WifiWindow : Window
                     ShowStatus($"配对失败：{output}\n请确认手机上的配对窗口还开着，然后重试。", false);
                     return;
                 }
-                ShowStatus("配对成功。现在回到上面的“连接”，填好地址后点“连接”。", true);
-                if (string.IsNullOrWhiteSpace(ConnectHostBox.Text))
-                {
-                    ConnectHostBox.Text = host[..host.LastIndexOf(':')] + ":";
-                }
-                ConnectHostBox.Focus();
-                ConnectHostBox.CaretIndex = ConnectHostBox.Text.Length;
+                ShowStatus("配对成功。回到上面填好“连接端口”，再点“连接”。", true);
+                ConnectPortBox.Focus();
+                ConnectPortBox.SelectAll();
             });
     }
 
