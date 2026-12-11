@@ -3,7 +3,6 @@ namespace DebloatAssistant;
 public enum AppKind
 {
     Normal,
-    Danger,
     Custom,
     Carrier,
 }
@@ -23,7 +22,6 @@ public sealed record DebloatApp(
 /// </summary>
 public static class Apps
 {
-    public const string DangerNote = "不要卸载，会卡米";
     public const int ScriptCount = 32; // E:\旧脚本备份 下的 .bat 数量
 
     /// <summary>普通脚本：只执行一条卸载命令。</summary>
@@ -46,13 +44,11 @@ public static class Apps
     };
 
     public static readonly string GroupNormal = "一般应用";
-    public static readonly string GroupDanger = "危险应用（原脚本标注：“" + DangerNote + "”）";
     public static readonly string GroupCustom = "自定义应用";
     public static readonly string GroupCarrier = "运营商组件（遥测 / 自注册）";
 
     public static string GroupOf(AppKind kind) => kind switch
     {
-        AppKind.Danger => GroupDanger,
         AppKind.Custom => GroupCustom,
         AppKind.Carrier => GroupCarrier,
         _ => GroupNormal,
@@ -88,8 +84,6 @@ public static class Apps
         new("邮件", "com.android.email", AppKind.Normal, "", StepsSimple),
         new("音乐", "com.miui.player", AppKind.Normal, "", StepsSimple),
         new("黄页", "com.miui.yellowpage", AppKind.Normal, "", StepsSimple),
-        new("应用商店", "com.xiaomi.market", AppKind.Danger, DangerNote, StepsSimple),
-        new("系统更新", "com.android.updater", AppKind.Danger, DangerNote, StepsSimple),
 
         // 运营商遥测 / 自注册组件，参考 Eynnzerr/TelemetryCleaner 的内置清单
         new("SystemHelper", "com.mobiletools.systemhelper", AppKind.Carrier, "跨厂商 · 中国联通 · 运营商系统助手（SystemHelper）", StepsSimple),

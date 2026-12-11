@@ -1,16 +1,12 @@
 namespace DebloatAssistant.Core;
 
 /// <summary>
-/// 勾选规则：危险项默认锁定；重新上锁时自动取消危险项的勾选。
+/// 勾选规则：维护清单与已勾选集合。
 /// </summary>
 public sealed class Selection
 {
     private readonly Dictionary<string, DebloatApp> _apps = new(StringComparer.Ordinal);
     private readonly HashSet<string> _checked = new(StringComparer.Ordinal);
-
-    public event Action<string>? Blocked;
-
-    public bool AllowDanger { get; private set; }
 
     public IReadOnlyCollection<DebloatApp> All => _apps.Values;
 
@@ -27,10 +23,6 @@ public sealed class Selection
 
     public bool Set(string package, bool value)
     {
-        if (value && !CanCheck(package))
-        {
-            return false;
-        }
         if (value)
         {
             _checked.Add(package);
@@ -42,42 +34,12 @@ public sealed class Selection
         return true;
     }
 
-    /// <summary>切换勾选。返回切换后是否处于勾选状态（被拦下时返回 false）。</summary>
+    /// <summary>切换勾选。返回切换后是否处于勾选状态。</summary>
     public bool Toggle(string package)
     {
         var wanted = !Contains(package);
-        return Set(package, wanted) && wanted;
-    }
-
-    private bool CanCheck(string package)
-    {
-        var app = Find(package);
-        if (app is { Kind: AppKind.Danger } && !AllowDanger)
-        {
-            Blocked?.Invoke(app.Name);
-            return false;
-        }
-        return true;
-    }
-
-    public void SetAllowDanger(bool allow)
-    {
-        AllowDanger = allow;
-        if (!allow)
-        {
-            foreach (var app in _apps.Values.Where(a => a.Kind == AppKind.Danger))
-            {
-                _checked.Remove(app.Package);
-            }
-        }
-    }
-
-    public void SelectAll()
-    {
-        foreach (var app in _apps.Values.Where(a => a.Kind != AppKind.Danger || AllowDanger))
-        {
-            _checked.Add(app.Package);
-        }
+        Set(package, wanted);
+        return wanted;
     }
 
     public bool Remove(string package)
@@ -86,19 +48,23 @@ public sealed class Selection
         return _apps.Remove(package);
     }
 
+    public void SelectAll()
+    {
+        foreach (var app in _apps.Values)
+        {
+            _checked.Add(app.Package);
+        }
+    }
+
     public void SelectNone() => _checked.Clear();
 
     public void Invert()
     {
-        var targets = _apps.Values
-            .Where(a => a.Kind != AppKind.Danger || AllowDanger || _checked.Contains(a.Package))
-            .Select(a => a.Package)
-            .ToList();
-        foreach (var package in targets)
+        foreach (var app in _apps.Values)
         {
-            if (!_checked.Remove(package))
+            if (!_checked.Remove(app.Package))
             {
-                _checked.Add(package);
+                _checked.Add(app.Package);
             }
         }
     }

@@ -35,7 +35,6 @@ public partial class MainWindow : Window
         InitializeComponent();
         _adb = CreateAdb();
 
-        AllowDangerBox.Content = "允许选择危险项（原脚本标注：“" + Apps.DangerNote + "”）";
         SubtitleText.Text = $"由 {Apps.ScriptCount} 个旧版卸载脚本与运营商组件清单整合而来（{Apps.List.Count} 个应用）· 只对当前用户（user 0）移除，可随时恢复";
 
         foreach (var app in Apps.List)
@@ -55,11 +54,6 @@ public partial class MainWindow : Window
         var view = new ListCollectionView(_rows);
         view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AppRow.GroupName)));
         AppGrid.ItemsSource = view;
-        _selection.Blocked += name =>
-        {
-            System.Media.SystemSounds.Beep.Play();
-            Log($"“{name}”是危险项（{Apps.DangerNote}），先勾选“允许选择危险项”才能选择它。", "warn");
-        };
         SyncRows();
         LogBox.Document.Blocks.Clear();
         Log("精简助手 1.0（.NET 10）已启动");
@@ -411,12 +405,6 @@ public partial class MainWindow : Window
         SyncRows();
     }
 
-    private void AllowDangerBox_Changed(object sender, RoutedEventArgs e)
-    {
-        _selection.SetAllowDanger(AllowDangerBox.IsChecked == true);
-        SyncRows();
-    }
-
     private void AppGrid_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is not DependencyObject source || FindAncestor<CheckBox>(source) is not null)
@@ -556,10 +544,6 @@ public partial class MainWindow : Window
         if (strong)
         {
             body += "\n强力模式已开启：每个应用会依次尝试卸载、移除更新、停用、隐藏、冻结。\n";
-        }
-        if (apps.Any(a => a.Kind == AppKind.Danger))
-        {
-            body += $"\n注意：其中包含原脚本标注“{Apps.DangerNote}”的应用，可能导致无法开机！\n";
         }
         body += "\n确定继续吗？";
         if (MessageBox.Show(this, body, "确认卸载", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)

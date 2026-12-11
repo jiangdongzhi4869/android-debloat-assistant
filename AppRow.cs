@@ -100,16 +100,14 @@ public sealed class AppRow : INotifyPropertyChanged
     public void ApplyState(PackageState state)
     {
         StateText = PackageStateText.Of(state);
-        Foreground = Kind == AppKind.Danger
-            ? Palette.Danger
-            : state switch
-            {
-                PackageState.Installed => Palette.Text,
-                PackageState.Disabled => Palette.Warn,
-                PackageState.Removed => Palette.Primary,
-                PackageState.Absent => Palette.Absent,
-                _ => Palette.Muted,
-            };
+        Foreground = state switch
+        {
+            PackageState.Installed => Palette.Text,
+            PackageState.Disabled => Palette.Warn,
+            PackageState.Removed => Palette.Primary,
+            PackageState.Absent => Palette.Absent,
+            _ => Palette.Muted,
+        };
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

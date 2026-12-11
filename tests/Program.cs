@@ -60,31 +60,18 @@ Check("强力卸载 6 步命令", full.Count == expectedFull.Length && full.Zip(
 // 2. 应用清单
 var packages = Apps.List.Select(a => a.Package).ToList();
 Check("清单无重复包名", packages.Count == packages.Distinct().Count());
-Check("共 44 个应用", Apps.List.Count == 44, Apps.List.Count);
-Check("危险项 2 个", Apps.List.Count(a => a.Kind == AppKind.Danger) == 2);
+Check("共 42 个应用", Apps.List.Count == 42, Apps.List.Count);
 Check("运营商组件 14 个", Apps.List.Count(a => a.Kind == AppKind.Carrier) == 14, Apps.List.Count(a => a.Kind == AppKind.Carrier));
 Check("运营商组件分组名", Apps.GroupOf(AppKind.Carrier) == Apps.GroupCarrier);
-Check("应用商店和系统更新是危险项",
-    Apps.List.Single(a => a.Package == "com.xiaomi.market").Kind == AppKind.Danger &&
-    Apps.List.Single(a => a.Package == "com.android.updater").Kind == AppKind.Danger);
 
 // 3. 勾选规则
 var selection = new Selection();
-var blocked = new List<string>();
-selection.Blocked += blocked.Add;
 foreach (var app in Apps.List)
 {
     selection.Add(app);
 }
 selection.SelectAll();
-Check("全选不包含危险项", selection.Count == 42 && !selection.Contains("com.xiaomi.market"), selection.Count);
-Check("危险项默认选不上", !selection.Toggle("com.android.updater") && !selection.Contains("com.android.updater"));
-Check("给出危险项提示", blocked.Count == 1 && blocked[0] == "系统更新", blocked);
-selection.SetAllowDanger(true);
-Check("解锁后可选危险项", selection.Toggle("com.android.updater") && selection.Contains("com.android.updater"));
-selection.SetAllowDanger(false);
-Check("重新上锁时取消危险项", !selection.Contains("com.android.updater"));
-Check("上锁后危险项仍保持未勾选", selection.Count == 42, selection.Count);
+Check("全选 42 项", selection.Count == 42, selection.Count);
 selection.SelectNone();
 Check("全不选", selection.Count == 0);
 selection.Invert();
