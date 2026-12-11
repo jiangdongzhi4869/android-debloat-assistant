@@ -41,6 +41,11 @@ string[] Installed() =>
         ? value.EnumerateArray().Select(v => v.GetString()!).ToArray()
         : Array.Empty<string>();
 
+string[] StateArray(string key) =>
+    State().RootElement.TryGetProperty(key, out var value)
+        ? value.EnumerateArray().Select(v => v.GetString()!).ToArray()
+        : Array.Empty<string>();
+
 // 1. 命令翻译要和旧脚本里的命令一致
 var uninstall = Apps.StepCommands("uninstall", "com.x");
 Check("标准卸载命令", uninstall.Length == 1 && uninstall[0].SequenceEqual(new[] { "pm", "uninstall", "--user", "0", "com.x" }));
@@ -151,6 +156,17 @@ Check(
     strongLog);
 Check("强力模式卸载成功", result.Ok == 1 && !Installed().Contains("com.xiaomi.joyose"));
 
+// 6.1 系统拒绝 PM 卸载时，自动用 app_process 兜底
+logs.Clear();
+var hybrid = Apps.List.Single(a => a.Package == "com.miui.hybrid");
+result = await Operations.UninstallAsync(adb, new[] { hybrid }, false, null, ct, Log);
+Check("兜底卸载成功", result.Ok == 1 && !Installed().Contains("com.miui.hybrid"), result);
+Check("日志说明走了兜底", logs.Any(l => l.Contains("[兜底] 系统拒绝卸载")), logs.LastOrDefault());
+Check(
+    "兜底后手机上的 dex 已删除",
+    StateArray("pushed").Length == 0 && StateArray("removed").Any(p => p.EndsWith(".dex", StringComparison.Ordinal)),
+    string.Join(",", StateArray("removed")));
+
 // 7. 恢复
 logs.Clear();
 result = await Operations.RestoreAsync(adb, new[] { browser, email }, ct, Log);
@@ -183,6 +199,19 @@ Check("成功判定 install-existing", AdbClient.IsSuccess("Package com.x instal
 Check("成功判定 enable", AdbClient.IsSuccess("Package com.x new state: enabled"));
 Check("失败判定 Failure", !AdbClient.IsSuccess("Failure [not installed for 0]"));
 Check("失败判定 异常", !AdbClient.IsSuccess("java.lang.SecurityException: Cannot disable system packages."));
+Check(
+    "识别 HyperOS 卸载锁",
+    UninstallFallback.IsRomLocked("java.lang.SecurityException: only root can delete system app for a particular user"));
+Check("普通失败不触发兜底", !UninstallFallback.IsRomLocked("Failure [not installed for 0]"));
+const string hybridDump =
+    "Packages:\n  Package [com.miui.hybrid] (1):\n    versionCode=13220001 minSdk=28\n\n" +
+    "Hidden system packages:\n  Package [com.miui.hybrid] (2):\n    versionCode=13070353";
+Check("优先读当前安装的版本号", UninstallFallback.ParseVersionCode(hybridDump, "com.miui.hybrid") == 13220001);
+Check("读不到版本号时返回空", UninstallFallback.ParseVersionCode("no such package", "com.miui.hybrid") is null);
+using (var dex = typeof(UninstallFallback).Assembly.GetManifestResourceStream(UninstallFallback.DexResourceName))
+{
+    Check("内置卸载 dex", dex is not null && dex.Length > 0);
+}
 
 // 11. adb 不可用时给出明确错误
 try

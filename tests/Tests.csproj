@@ -16,7 +16,12 @@
     <Compile Include="..\AdbClient.cs" Link="AdbClient.cs" />
     <Compile Include="..\Core\Selection.cs" Link="Core\Selection.cs" />
     <Compile Include="..\Core\Operations.cs" Link="Core\Operations.cs" />
+    <Compile Include="..\Core\UninstallFallback.cs" Link="Core\UninstallFallback.cs" />
     <Compile Include="..\Core\CustomStore.cs" Link="Core\CustomStore.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\Assets\UninstallHelper.dex" LogicalName="DebloatAssistant.Assets.UninstallHelper.dex" />
   </ItemGroup>
 
 </Project>

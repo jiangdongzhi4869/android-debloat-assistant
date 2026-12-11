@@ -2,6 +2,7 @@
 """用来测试的假 adb：模拟一台 USB 设备和一台 Wi-Fi 设备，状态保存在 FAKE_ADB_STATE 指向的 JSON 文件里。"""
 import json
 import os
+import re
 import sys
 
 PROPS = {
@@ -23,17 +24,19 @@ def load():
             data = json.load(fh)
     else:
         data = {
-            "installed": ["com.miui.analytics", "com.xiaomi.joyose", "com.android.browser", "com.xiaomi.market"],
+            "installed": ["com.miui.analytics", "com.xiaomi.joyose", "com.android.browser", "com.xiaomi.market", "com.miui.hybrid"],
             "known": [
                 "com.miui.analytics",
                 "com.xiaomi.joyose",
                 "com.android.browser",
                 "com.xiaomi.market",
                 "com.android.email",
+                "com.miui.hybrid",
             ],
             "disabled": ["com.xiaomi.joyose"],
+            "blocked": ["com.miui.hybrid"],
         }
-    for key in ("installed", "known", "disabled", "paired", "connected"):
+    for key in ("installed", "known", "disabled", "paired", "connected", "blocked", "pushed", "removed"):
         data[key] = set(data.get(key, []))
     return data
 
@@ -96,6 +99,16 @@ def main():
         print("1 file pulled. 0 files skipped.")
         save(state)
         return
+    if cmd == "push":
+        local, remote = argv[1], argv[2]
+        if not os.path.exists(local) or os.path.getsize(local) == 0:
+            print("error: cannot stat '%s'" % local)
+            save(state)
+            sys.exit(1)
+        state["pushed"].add(remote)
+        print("1 file pushed. 0 files skipped.")
+        save(state)
+        return
     if cmd != "shell":
         print("unknown command: %s" % cmd)
         save(state)
@@ -107,6 +120,37 @@ def main():
     args = argv[1:]
     if args[0] == "getprop":
         print(PROPS.get(args[1], ""))
+        return
+    joined = " ".join(args)
+    if joined.startswith("CLASSPATH="):
+        match = re.search(r"PackageUninstaller (\S+) (\d+) (\d+)", joined)
+        if match:
+            name, user, version = match.group(1), match.group(2), match.group(3)
+            if name in state["blocked"] and name in state["installed"]:
+                state["installed"].remove(name)
+                state["disabled"].discard(name)
+                print("DELETE_REQUESTED %s user=%s versionCode=%s flags=4" % (name, user, version))
+            else:
+                print("DELETE_FAILED package not installed")
+        else:
+            print("USAGE: PackageUninstaller <package> <userId> <versionCode>")
+        save(state)
+        return
+    if args[0] == "rm":
+        for item in args[1:]:
+            if item.startswith("/data/local/tmp/"):
+                state["pushed"].discard(item)
+                state["removed"].add(item)
+        save(state)
+        return
+    if args[:2] == ["dumpsys", "package"]:
+        name = args[2]
+        print("Packages:")
+        print("  Package [%s] (136a105):" % name)
+        print("    versionCode=13220001 minSdk=28 targetSdk=35")
+        print("Hidden system packages:")
+        print("  Package [%s] (f1190d3):" % name)
+        print("    versionCode=13070353 minSdk=28 targetSdk=35")
         return
     pkg = args[-1]
     if args[:2] == ["pm", "path"]:
@@ -124,7 +168,10 @@ def main():
         return
     out = "Failure [not installed for 0]"
     if args[:2] == ["pm", "uninstall"]:
-        if pkg in state["installed"]:
+        if pkg in state["blocked"] and pkg in state["installed"]:
+            out = ("Exception occurred while executing 'uninstall':\n"
+                   "java.lang.SecurityException: only root can delete system app for a particular user")
+        elif pkg in state["installed"]:
             state["installed"].remove(pkg)
             state["disabled"].discard(pkg)
             out = "Success"

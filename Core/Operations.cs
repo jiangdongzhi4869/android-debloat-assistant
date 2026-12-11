@@ -29,33 +29,51 @@ public static class Operations
         }
     }
 
-    public static Task<OperationResult> UninstallAsync(
+    public static async Task<OperationResult> UninstallAsync(
         AdbClient adb, IReadOnlyList<DebloatApp> apps, bool strong, string? backupRoot,
         CancellationToken ct, Action<string, string?> log)
     {
         var runDir = backupRoot is null
             ? null
             : Path.Combine(backupRoot, DateTime.Now.ToString("yyyyMMdd_HHmmss"));
-        return RunAsync(
-            apps,
-            app => strong ? Apps.StepsFull : app.Steps,
-            "卸载",
-            async (app, step) =>
-            {
-                var anySuccess = false;
-                var lastOutput = "";
-                foreach (var command in Apps.StepCommands(step, app.Package))
+        var fallback = new UninstallFallback(adb, log);
+        var fallbackTried = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            return await RunAsync(
+                apps,
+                app => strong ? Apps.StepsFull : app.Steps,
+                "卸载",
+                async (app, step) =>
                 {
-                    var (success, output) = await ShellAsync(adb, command, ct);
-                    anySuccess |= success;
-                    lastOutput = output;
-                    log($"    {Apps.StepNames[step]} > adb shell {string.Join(' ', command)}\n    {output}", null);
-                }
-                return (anySuccess, lastOutput);
-            },
-            ct,
-            log,
-            runDir is null ? null : app => BackupAppAsync(adb, app, runDir, ct, log));
+                    var anySuccess = false;
+                    var lastOutput = "";
+                    var romLocked = false;
+                    foreach (var command in Apps.StepCommands(step, app.Package))
+                    {
+                        var (success, output) = await ShellAsync(adb, command, ct);
+                        anySuccess |= success;
+                        lastOutput = output;
+                        romLocked |= UninstallFallback.IsRomLocked(output);
+                        log($"    {Apps.StepNames[step]} > adb shell {string.Join(' ', command)}\n    {output}", null);
+                    }
+                    // 系统明确拒绝时，用 app_process 兜底；每个应用只试一次。
+                    if (romLocked && fallbackTried.Add(app.Package))
+                    {
+                        var (success, output) = await fallback.TryUninstallAsync(app.Package, ct);
+                        anySuccess |= success;
+                        lastOutput = output;
+                    }
+                    return (anySuccess, lastOutput);
+                },
+                ct,
+                log,
+                runDir is null ? null : app => BackupAppAsync(adb, app, runDir, ct, log));
+        }
+        finally
+        {
+            await fallback.CleanupAsync();
+        }
     }
 
     /// <summary>
