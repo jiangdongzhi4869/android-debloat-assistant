@@ -55,7 +55,7 @@ public static class Operations
                         anySuccess |= success;
                         lastOutput = output;
                         romLocked |= UninstallFallback.IsRomLocked(output);
-                        log($"    {Apps.StepNames[step]} > adb shell {string.Join(' ', command)}\n    {output}", null);
+                        log($"    [规则 1] {Apps.StepNames[step]} > adb shell {string.Join(' ', command)}\n    {output}", null);
                     }
                     // 系统明确拒绝时，用 app_process 兜底；每个应用只试一次。
                     if (romLocked && fallbackTried.Add(app.Package))

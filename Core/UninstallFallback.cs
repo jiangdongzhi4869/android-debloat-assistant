@@ -69,7 +69,7 @@ public sealed class UninstallFallback
                 return (true, "包已经不在了");
             }
 
-            _log("    [兜底] 系统拒绝卸载，改用 app_process 直连 PackageManager", "warn");
+            _log("    规则 1 被系统拒绝，自动改用规则 2：app_process 直连 PackageManager", "warn");
             var dump = await _adb.RunAsync(new[] { "shell", "dumpsys", "package", packageName }, 60_000, ct);
             var versionCode = ParseVersionCode(dump.Output, packageName);
             if (versionCode is null)
@@ -87,7 +87,7 @@ public sealed class UninstallFallback
                 $"CLASSPATH={_remoteDex} app_process /system/bin {EntryClass} " +
                 $"{packageName} {UserId} {versionCode.Value} 2>&1";
             var (_, output) = await _adb.RunAsync(new[] { "shell", command }, 60_000, ct);
-            _log($"    [兜底] adb shell {command}\n    {output}", null);
+            _log($"    [规则 2] adb shell {command}\n    {output}", null);
             if (!output.Contains("DELETE_REQUESTED", StringComparison.Ordinal))
             {
                 return (false, output.Trim());
@@ -98,7 +98,7 @@ public sealed class UninstallFallback
             {
                 if (!await IsInstalledAsync(packageName, ct))
                 {
-                    _log($"    [兜底] {packageName} 已卸载", "ok");
+                    _log($"    [规则 2] {packageName} 已卸载", "ok");
                     return (true, "Success (app_process)");
                 }
                 await Task.Delay(500, ct);
@@ -111,7 +111,7 @@ public sealed class UninstallFallback
         }
         catch (Exception exc)
         {
-            _log("    [兜底] 出错：" + exc.Message, "warn");
+            _log("    [规则 2] 出错：" + exc.Message, "warn");
             return (false, "兜底出错：" + exc.Message);
         }
     }
@@ -124,7 +124,7 @@ public sealed class UninstallFallback
             if (_remoteDex is not null)
             {
                 await _adb.RunAsync(new[] { "shell", "rm", "-f", _remoteDex }, 15_000, CancellationToken.None);
-                _log($"    [兜底] 已删除手机上的临时文件 {_remoteDex}", null);
+                _log($"    [规则 2] 已删除手机上的临时文件 {_remoteDex}", null);
             }
         }
         catch
@@ -171,7 +171,7 @@ public sealed class UninstallFallback
             {
                 if (resource is null)
                 {
-                    _log("    [兜底] 程序里缺少卸载组件，跳过", "warn");
+                    _log("    [规则 2] 程序里缺少卸载组件，跳过", "warn");
                     return false;
                 }
                 await using var file = File.Create(local);
@@ -181,7 +181,7 @@ public sealed class UninstallFallback
             var remote = "/data/local/tmp/debloat_helper_" +
                 Guid.NewGuid().ToString("N")[..8] + ".dex";
             var (code, output) = await _adb.RunAsync(new[] { "push", local, remote }, 60_000, ct);
-            _log($"    [兜底] adb push {local} {remote}\n    {output}", null);
+            _log($"    [规则 2] adb push {local} {remote}\n    {output}", null);
             if (code != 0 || output.Contains("error", StringComparison.OrdinalIgnoreCase))
             {
                 return false;
@@ -196,7 +196,7 @@ public sealed class UninstallFallback
         }
         catch (Exception exc)
         {
-            _log("    [兜底] 推送卸载组件出错：" + exc.Message, "warn");
+            _log("    [规则 2] 推送卸载组件出错：" + exc.Message, "warn");
             return false;
         }
         finally

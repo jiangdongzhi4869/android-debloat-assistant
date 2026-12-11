@@ -36,7 +36,7 @@ dotnet run --project tests -c Release -- "<python.exe 路径>" "<tests/fake_adb.
 
 勾选「卸载前备份 APK」时，会把 APK（含 split 包）备份到程序目录的 `Backup\<时间>\<包名>\`（默认不勾选、不备份）。备份失败只记日志、不影响卸载。
 
-部分系统（如 HyperOS）会拒绝 adb 的 `pm uninstall`，提示 `only root can delete system app`。遇到这种拒绝时，程序会自动把内置的卸载组件（`Assets/UninstallHelper.dex`，2.7 KB）推到 `/data/local/tmp`，用 `app_process` 以 shell 身份直接调用系统包管理接口完成卸载；用完（包括失败或取消）自动删除手机上的临时文件，不留残留。
+卸载日志里的两个规则：规则 1 是 `pm uninstall`；部分系统（如 HyperOS）会拒绝，提示 `only root can delete system app`。这时自动尝试规则 2：把内置的卸载组件（`Assets/UninstallHelper.dex`，2.7 KB）推到 `/data/local/tmp`，用 `app_process` 以 shell 身份直接调用系统包管理接口完成卸载；用完（包括失败或取消）自动删除手机上的临时文件，不留残留。
 
 原脚本里的“应用商店”“系统更新”风险过高（原标注“不要卸载，会卡米”），程序未收录。
 

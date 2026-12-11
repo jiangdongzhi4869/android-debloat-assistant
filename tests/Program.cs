@@ -161,7 +161,8 @@ logs.Clear();
 var hybrid = Apps.List.Single(a => a.Package == "com.miui.hybrid");
 result = await Operations.UninstallAsync(adb, new[] { hybrid }, false, null, ct, Log);
 Check("兜底卸载成功", result.Ok == 1 && !Installed().Contains("com.miui.hybrid"), result);
-Check("日志说明走了兜底", logs.Any(l => l.Contains("[兜底] 系统拒绝卸载")), logs.LastOrDefault());
+Check("日志说明规则 1 被拒后走了规则 2", logs.Any(l => l.Contains("规则 1 被系统拒绝")), logs.LastOrDefault());
+Check("日志里有规则 2 的执行过程", logs.Any(l => l.Contains("[规则 2]")), logs.LastOrDefault());
 Check(
     "兜底后手机上的 dex 已删除",
     StateArray("pushed").Length == 0 && StateArray("removed").Any(p => p.EndsWith(".dex", StringComparison.Ordinal)),
