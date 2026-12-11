@@ -432,6 +432,27 @@ public partial class MainWindow : Window
         return null;
     }
 
+    /// <summary>备注放不下时，悬停滚轮横向滚动；没超出的行不拦截滚轮，照常上下滚列表。</summary>
+    private void NoteScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not ScrollViewer viewer || viewer.ScrollableWidth <= 0)
+        {
+            return;
+        }
+        viewer.ScrollToHorizontalOffset(
+            Math.Clamp(viewer.HorizontalOffset - e.Delta, 0, viewer.ScrollableWidth));
+        e.Handled = true;
+    }
+
+    /// <summary>鼠标离开后让备注回到开头。</summary>
+    private void NoteScroll_MouseLeave(object sender, MouseEventArgs e)
+    {
+        if (sender is ScrollViewer viewer)
+        {
+            viewer.ScrollToHorizontalOffset(0);
+        }
+    }
+
     /// <summary>把当前所有自定义项写回 custom-apps.json。</summary>
     private void SaveCustomApps()
     {

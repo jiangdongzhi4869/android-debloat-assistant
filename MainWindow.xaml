@@ -167,7 +167,19 @@
                     <DataGridTextColumn Header="应用" Binding="{Binding Name}" Width="190" IsReadOnly="True" />
                     <DataGridTextColumn Header="包名" Binding="{Binding Package}" Width="300" IsReadOnly="True" />
                     <DataGridTextColumn Header="设备状态" Binding="{Binding StateText}" Width="120" IsReadOnly="True" />
-                    <DataGridTextColumn Header="备注" Binding="{Binding Note}" Width="*" IsReadOnly="True" />
+                    <DataGridTemplateColumn Header="备注" Width="*" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <!-- 备注超宽时，鼠标悬停后滚轮可横向查看，移开后复位 -->
+                                <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                              VerticalAlignment="Center"
+                                              PreviewMouseWheel="NoteScroll_PreviewMouseWheel"
+                                              MouseLeave="NoteScroll_MouseLeave">
+                                    <TextBlock Text="{Binding Note}" />
+                                </ScrollViewer>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
