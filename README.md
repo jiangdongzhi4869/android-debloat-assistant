@@ -38,8 +38,6 @@ dotnet run --project tests -c Release -- "<python.exe 路径>" "<tests/fake_adb.
 
 卸载日志里的两个规则：规则 1 是 `pm uninstall`；HyperOS 4 起会拒绝，提示 `only root can delete system app`（HyperOS 3 及以前 `pm uninstall` 正常，不会走到规则 2）。这时自动尝试规则 2，具体原理见下一节。
 
-原脚本里的“应用商店”“系统更新”风险过高（原标注“不要卸载，会卡米”），程序未收录。
-
 ## 规则 2：dex + app_process 是怎么工作的
 
 `pm uninstall` 只是 PackageManagerService 外面的一层 shell 命令。HyperOS 4 起在这层加了限制，shell 执行时会直接返回：
