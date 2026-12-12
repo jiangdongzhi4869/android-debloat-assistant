@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace DebloatAssistant.Core;
 
 /// <summary>
-/// 有些系统（HyperOS 等）会拒绝 shell 的 pm uninstall，提示 only root can delete system app。
+/// HyperOS 4 起会拒绝 shell 的 pm uninstall，提示 only root can delete system app。
 /// 这时把内置的小 dex 推到 /data/local/tmp，用 app_process 以 shell 身份直接调用
 /// IPackageManager.deletePackageAsUser。用完默认删除手机上的临时文件。
 /// </summary>
