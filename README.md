@@ -68,3 +68,7 @@ Failure [only root can delete system app for a particular user]
 ## 图标
 
 图标素材来自 Microsoft Fluent Emoji（MIT），许可见 `LICENSE-FluentEmoji.txt`；成品为 `app.ico`。
+
+## 许可
+
+除另有说明外，本项目代码采用 [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)，全文见 `LICENSE`：允许非商业用途的使用、修改和分发，禁止商业用途。图标素材仍按上述 MIT 许可。
