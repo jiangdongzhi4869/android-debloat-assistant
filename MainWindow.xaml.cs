@@ -65,6 +65,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             await RefreshDevicesAsync();
+#if DEBUG
             // 仅测试用：环境变量 DEBLOAT_OPEN_WIFI=1 时启动后直接打开 Wi-Fi 连接窗口，方便截图检查
             if (Environment.GetEnvironmentVariable("DEBLOAT_OPEN_WIFI") == "1")
             {
@@ -85,6 +86,7 @@ public partial class MainWindow : Window
                     "卸载",
                     MessageKind.Danger);
             }
+#endif
         };
         Closing += MainWindow_Closing;
     }
@@ -92,11 +94,13 @@ public partial class MainWindow : Window
     /// <summary>测试时可以用环境变量 DEBLOAT_ADB_COMMAND 指定一条替代 adb 的命令（多段用 | 分隔）。</summary>
     private static AdbClient CreateAdb()
     {
+#if DEBUG
         var overrideCommand = Environment.GetEnvironmentVariable("DEBLOAT_ADB_COMMAND");
         if (!string.IsNullOrWhiteSpace(overrideCommand))
         {
             return new AdbClient(null, overrideCommand.Split('|'));
         }
+#endif
         return new AdbClient(AdbClient.FindAdb());
     }
 
@@ -146,7 +150,10 @@ public partial class MainWindow : Window
         }
         try
         {
-            new TextRange(LogBox.Document.ContentStart, LogBox.Document.ContentEnd).Save(new FileStream(dialog.FileName, FileMode.Create), DataFormats.Text);
+            using (var fs = new FileStream(dialog.FileName, FileMode.Create))
+            {
+                new TextRange(LogBox.Document.ContentStart, LogBox.Document.ContentEnd).Save(fs, DataFormats.Text);
+            }
         }
         catch (Exception exc)
         {
@@ -576,7 +583,10 @@ public partial class MainWindow : Window
                 ? Path.Combine(AppContext.BaseDirectory, "Backup")
                 : null;
             await Operations.UninstallAsync(_adb, apps, strong, backupRoot, ct, Log);
-            await LoadStatesAsync(ct);
+            if (!ct.IsCancellationRequested)
+            {
+                await LoadStatesAsync(ct);
+            }
         });
     }
 
@@ -595,7 +605,10 @@ public partial class MainWindow : Window
         await RunTaskAsync(async ct =>
         {
             await Operations.RestoreAsync(_adb, apps, ct, Log);
-            await LoadStatesAsync(ct);
+            if (!ct.IsCancellationRequested)
+            {
+                await LoadStatesAsync(ct);
+            }
         });
     }
 

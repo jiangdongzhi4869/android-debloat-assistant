@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """用假设备把界面填上数据后截图，用来检查排版。
 
+测试钩子（DEBLOAT_ADB_COMMAND 等）只在 Debug 构建里编译，exe 请用 Debug 产物。
+
 用法：
     python tests/screenshot_app.py <exe 路径> <输出图片路径> [--wifi] [--click X Y ...]
 

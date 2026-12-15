@@ -24,7 +24,10 @@ public static class CustomStore
                 return new List<CustomEntry>();
             }
             var payload = JsonSerializer.Deserialize<Payload>(File.ReadAllText(path));
-            return payload?.Apps ?? new List<CustomEntry>();
+            // custom-apps.json 是外部文件，包名必须合法，防止带 shell 元字符的内容进入 adb 命令
+            return (payload?.Apps ?? new List<CustomEntry>())
+                .Where(e => e is not null && e.Package is not null && Rules.PackageName.IsMatch(e.Package))
+                .ToList();
         }
         catch
         {

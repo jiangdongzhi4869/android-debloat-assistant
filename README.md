@@ -26,7 +26,7 @@ dotnet publish DebloatAssistant.csproj -c Release -r win-x64 --self-contained fa
 dotnet run --project tests -c Release -- "<python.exe 路径>" "<tests/fake_adb.py 路径>"
 ```
 
-测试使用假 adb，不会连接真机。
+测试使用假 adb，不会连接真机。界面截图脚本（`tests/screenshot_app.py`）依赖的环境变量钩子只在 Debug 构建里编译，截图时需用 Debug 产物。
 
 ## 使用
 

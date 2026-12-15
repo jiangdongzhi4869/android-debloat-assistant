@@ -56,6 +56,11 @@ public static class Operations
                         lastOutput = output;
                         romLocked |= UninstallFallback.IsRomLocked(output);
                         log($"    [规则 1] {Apps.StepNames[step]} > adb shell {string.Join(' ', command)}\n    {output}", null);
+                        if (step == "uninstall_updates" &&
+                            output.Contains("unknown command", StringComparison.OrdinalIgnoreCase))
+                        {
+                            log("    移除更新 > 当前系统不支持，已跳过", "warn");
+                        }
                     }
                     // 系统明确拒绝时，用 app_process 兜底；每个应用只试一次。
                     if (romLocked && fallbackTried.Add(app.Package))

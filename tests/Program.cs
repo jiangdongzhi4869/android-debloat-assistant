@@ -95,6 +95,14 @@ var saved = CustomStore.Load(storePath);
 Check("自定义应用可保存并读回", saved.Count == 1 && saved[0].Name == "汽水音乐" && saved[0].Package == "com.luna.music");
 Check("读取不存在的文件返回空列表", CustomStore.Load(storePath + ".missing").Count == 0);
 File.Delete(storePath);
+var badStorePath = Path.Combine(Path.GetTempPath(), "debloat_custom_bad_" + Guid.NewGuid().ToString("N") + ".json");
+File.WriteAllText(
+    badStorePath,
+    "{\"Apps\":[{\"Name\":\"正常\",\"Package\":\"com.example.ok\",\"Note\":\"\"}," +
+    "{\"Name\":\"非法\",\"Package\":\"com.x; reboot\",\"Note\":\"\"}]}");
+var filtered = CustomStore.Load(badStorePath);
+Check("加载时过滤非法包名", filtered.Count == 1 && filtered[0].Package == "com.example.ok", filtered.Count);
+File.Delete(badStorePath);
 
 // 4. adb
 var adb = new AdbClient(null, new[] { python, fakeAdb });
@@ -167,6 +175,10 @@ Check(
     "兜底后手机上的 dex 已删除",
     StateArray("pushed").Length == 0 && StateArray("removed").Any(p => p.EndsWith(".dex", StringComparison.Ordinal)),
     string.Join(",", StateArray("removed")));
+var badFallback = new UninstallFallback(adb, Log);
+var badFallbackResult = await badFallback.TryUninstallAsync("com.x; reboot", ct);
+Check("规则 2 拒绝非法包名", !badFallbackResult.Success && badFallbackResult.Output.Contains("非法包名"), badFallbackResult);
+await badFallback.CleanupAsync();
 
 // 7. 恢复
 logs.Clear();
@@ -204,6 +216,7 @@ Check(
     "识别 HyperOS 卸载锁",
     UninstallFallback.IsRomLocked("java.lang.SecurityException: only root can delete system app for a particular user"));
 Check("普通失败不触发兜底", !UninstallFallback.IsRomLocked("Failure [not installed for 0]"));
+Check("通用删除错误不触发兜底", !UninstallFallback.IsRomLocked("Failure [DELETE_FAILED_INTERNAL_ERROR]"));
 const string hybridDump =
     "Packages:\n  Package [com.miui.hybrid] (1):\n    versionCode=13220001 minSdk=28\n\n" +
     "Hidden system packages:\n  Package [com.miui.hybrid] (2):\n    versionCode=13070353";

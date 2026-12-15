@@ -31,8 +31,7 @@ public sealed class UninstallFallback
 
     /// <summary>只有系统级的拒绝才值得试 app_process；普通失败（比如没装）不算。</summary>
     public static bool IsRomLocked(string output) =>
-        output.Contains("only root can delete system app", StringComparison.OrdinalIgnoreCase)
-        || output.Contains("DELETE_FAILED_INTERNAL_ERROR", StringComparison.OrdinalIgnoreCase);
+        output.Contains("only root can delete system app", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 从 dumpsys package 的输出里读出当前安装的版本号。
@@ -62,6 +61,12 @@ public sealed class UninstallFallback
     /// <summary>用 app_process 卸载一个包；返回 (是否成功, 最后一条输出)。</summary>
     public async Task<(bool Success, string Output)> TryUninstallAsync(string packageName, CancellationToken ct)
     {
+        // 包名会拼进设备端 shell 命令，这里再挡一道
+        if (!Rules.PackageName.IsMatch(packageName))
+        {
+            return (false, "非法包名，已拒绝执行");
+        }
+
         try
         {
             if (!await IsInstalledAsync(packageName, ct))
